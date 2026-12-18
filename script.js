@@ -6,6 +6,8 @@ const input = document.getElementById('task-input');
 const list = document.getElementById('task-list');
 const empty = document.getElementById('empty-state');
 const clearButton = document.getElementById('clear-completed');
+const randomButton = document.getElementById('random-task');
+const statusMessage = document.getElementById('status-message');
 const filters = document.querySelectorAll('.filter');
 
 let tasks = [];
@@ -82,6 +84,35 @@ async function loadTasks() {
   render();
 }
 
+// Загружает одну случайную задачу через DummyJSON API.
+async function loadRandomTask() {
+  randomButton.disabled = true;
+  randomButton.textContent = 'Загружаем...';
+  statusMessage.textContent = '';
+
+  try {
+    const randomTask = await request(API + '/random');
+
+    // Не добавляем задачу повторно, если она уже есть в списке.
+    const exists = tasks.some(task => task.id === randomTask.id);
+
+    if (exists) {
+      statusMessage.textContent = 'Эта задача уже есть в списке. Нажми ещё раз.';
+      return;
+    }
+
+    tasks.unshift(randomTask);
+    save();
+    render();
+    statusMessage.textContent = 'Случайная задача добавлена!';
+  } catch (error) {
+    statusMessage.textContent = 'Не удалось загрузить задачу. Проверь интернет.';
+  } finally {
+    randomButton.disabled = false;
+    randomButton.textContent = 'Загрузить случайную задачу';
+  }
+}
+
 async function addTask(event) {
   event.preventDefault();
 
@@ -134,6 +165,7 @@ function deleteTask(id) {
 }
 
 form.addEventListener('submit', addTask);
+randomButton.addEventListener('click', loadRandomTask);
 
 filters.forEach(button => {
   button.addEventListener('click', () => {
